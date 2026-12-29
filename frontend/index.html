@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vihara Voice — Andhra Pradesh Live AI Travel Guide</title>
+  <style>
+    :root {
+      --bg: #080d22;
+      --surface: #10183a;
+      --surface-2: #16214d;
+      --border: rgba(126, 159, 255, 0.24);
+      --ink: #f4f7ff;
+      --muted: #98a9d6;
+      --accent: #5f86ff;
+      --accent-2: #38d9a9;
+      --warn: #fcc419;
+      --danger: #e03131;
+      --user-bubble: #2448c9;
+      --agent-bubble: #17224e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: radial-gradient(circle at 50% 0%, #162254 0%, #070b1d 70%);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .app {
+      max-width: 880px;
+      height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 1rem 1.25rem 1.15rem;
+      gap: 0.85rem;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 0.8rem 1rem;
+      background: rgba(16, 24, 58, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 0.8rem; }
+    .live-orb {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #6e93ff 35%, #1d39a8 100%);
+      box-shadow: 0 0 18px rgba(95, 134, 255, 0.5);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+      cursor: pointer;
+    }
+    .live-orb[data-state="listening"] {
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #38d9a9 40%, #0c8599 100%);
+      animation: pulse 1.3s ease-in-out infinite;
+    }
+    .live-orb[data-state="thinking"] {
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #ffd43b 40%, #e67700 100%);
+      animation: pulse 0.9s ease-in-out infinite;
+    }
+    .live-orb[data-state="speaking"] {
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #74c0fc 38%, #3b5bdb 100%);
+      animation: speak 0.6s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    @keyframes speak {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(116, 192, 252, 0.55); }
+      50% { transform: scale(1.14); box-shadow: 0 0 34px rgba(116, 192, 252, 0.85); }
+    }
+    .brand h1 { margin: 0; font-size: 1.2rem; letter-spacing: -0.02em; }
+    .brand p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #98a9d6;
+    }
+    .status-dot[data-state="listening"] { background: var(--accent-2); }
+    .status-dot[data-state="thinking"] { background: var(--warn); }
+    .status-dot[data-state="speaking"] { background: #74c0fc; }
+    select {
+      padding: 0.38rem 0.65rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.85rem;
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chat-card {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 1rem;
+      background: rgba(16, 24, 58, 0.62);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 480px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .empty-state h2 { color: var(--ink); margin: 0 0 0.45rem; font-size: 1.25rem; }
+    .empty-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      justify-content: center;
+      margin-top: 0.9rem;
+    }
+    .quick-chip {
+      padding: 0.38rem 0.8rem;
+      font-size: 0.82rem;
+      border-radius: 999px;
+      background: rgba(95, 134, 255, 0.16);
+      border: 1px solid rgba(126, 159, 255, 0.32);
+      color: #dbe6ff;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .quick-chip:hover { background: rgba(95, 134, 255, 0.28); transform: translateY(-1px); }
+    .msg-row { display: flex; }
+    .msg-row--user { justify-content: flex-end; }
+    .msg-row--agent { justify-content: flex-start; }
+    .bubble {
+      max-width: 84%;
+      padding: 0.78rem 0.95rem;
+      border-radius: 16px;
+      line-height: 1.5;
+      border: 1px solid var(--border);
+    }
+    .bubble--user {
+      background: var(--user-bubble);
+      border-bottom-right-radius: 4px;
+    }
+    .bubble--agent {
+      background: var(--agent-bubble);
+      border-bottom-left-radius: 4px;
+    }
+    .bubble-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #c5d4ff;
+      margin-bottom: 0.2rem;
+    }
+    .bubble-text {
+      white-space: pre-wrap;
+      font-size: 0.97rem;
+    }
+    .tts-details {
+      margin-top: 0.45rem;
+      font-size: 0.78rem;
+      color: #a9b9e6;
+    }
+    .tts-details summary {
+      cursor: pointer;
+      color: #8fb0ff;
+      user-select: none;
+    }
+    .tts-details .tts-script-box {
+      margin-top: 0.25rem;
+      padding: 0.4rem 0.6rem;
+      border-radius: 8px;
+      background: rgba(8, 13, 34, 0.55);
+      border: 1px solid rgba(126, 159, 255, 0.16);
+      line-height: 1.45;
+    }
+    .bubble-meta {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+    .chip {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.14rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e4ecff;
+    }
+    .chip--native { background: rgba(56, 217, 169, 0.18); color: #96f2d7; }
+    .chip--warn { background: rgba(252, 196, 25, 0.22); color: #ffe066; }
+    .chip--stop { background: rgba(224, 49, 49, 0.25); color: #ffc9c9; }
+
+    /* Availability & Route Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.6rem;
+      margin-top: 0.65rem;
+    }
+    .avail-card {
+      background: rgba(11, 17, 44, 0.86);
+      border: 1px solid rgba(126, 159, 255, 0.28);
+      border-radius: 12px;
+      padding: 0.68rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      transition: border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+    }
+    .avail-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .avail-card.is-selected {
+      border-color: var(--warn);
+      box-shadow: 0 0 0 2px rgba(252, 196, 25, 0.35);
+    }
+    .avail-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+    .avail-index {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(95, 134, 255, 0.25);
+      color: #dbe6ff;
+    }
+    .avail-source {
+      font-size: 0.67rem;
+      color: #98a9d6;
+    }
+    .avail-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .avail-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .avail-stats {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      font-size: 0.74rem;
+      color: #ffe066;
+    }
+    .avail-btn {
+      margin-top: 0.25rem;
+      padding: 0.42rem 0.72rem;
+      font-size: 0.78rem;
+      border-radius: 9px;
+      background: var(--accent);
+      border: 0;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .avail-btn:hover { opacity: 0.92; }
+    .confirm-box {
+      margin-top: 0.55rem;
+      padding: 0.62rem 0.75rem;
+      border-radius: 11px;
+      background: rgba(252, 196, 25, 0.14);
+      border: 1px solid rgba(252, 196, 25, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: #fff3bf;
+    }
+    .confirm-actions {
+      display: flex;
+      gap: 0.4rem;
+    }
+    .btn-confirm {
+      padding: 0.34rem 0.78rem;
+      border-radius: 999px;
+      background: #0ca678;
+      border: 0;
+      font-size: 0.78rem;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-cancel {
+      padding: 0.34rem 0.72rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 0.78rem;
+      color: #f4f7ff;
+      cursor: pointer;
+    }
+
+    .live-preview {
+      min-height: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.84rem;
+      color: var(--accent-2);
+      padding: 0 0.4rem;
+      font-style: italic;
+    }
+    .mic-meter {
+      display: inline-block;
+      width: 64px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      vertical-align: middle;
+    }
+    .mic-meter-fill {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38d9a9, #74c0fc);
+      transition: width 0.08s linear;
+    }
+    .dock {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding: 0.85rem;
+      background: rgba(16, 24, 58, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+    .action-bar {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 0.6rem 1.15rem;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: transform 0.12s ease, opacity 0.12s ease, background 0.15s ease;
+    }
+    button:hover:not(:disabled) { opacity: 0.93; transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-live { background: #1c7ed6; border-color: rgba(116, 192, 252, 0.5); }
+    .btn-live.is-active { background: #0ca678; box-shadow: 0 0 18px rgba(56, 217, 169, 0.45); }
+    .btn-record { background: var(--surface-2); }
+    .btn-record.is-recording {
+      background: var(--danger);
+      border-color: rgba(255, 201, 201, 0.5);
+      box-shadow: 0 0 16px rgba(224, 49, 49, 0.45);
+    }
+    .ws-badge {
+      margin-left: auto;
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .ws-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #868e96;
+    }
+    .ws-dot.is-open { background: var(--accent-2); }
+    .composer {
+      display: flex;
+      gap: 0.55rem;
+      align-items: center;
+    }
+    .composer input[type="text"] {
+      flex: 1;
+      padding: 0.72rem 1rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0b112c;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .composer input[type="text"]:focus { border-color: var(--accent); }
+    .btn-send { background: var(--accent); border-color: transparent; }
+    .safety-note {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: center;
+      margin: 0;
+    }
+  
+    /* Vihara dark character theme (from voicebot assets) */
+    body{background:#0b1027 url(/assets/background/background.png) center/cover fixed}
+    .app{display:grid!important;grid-template-columns:170px 1fr minmax(320px,440px);gap:14px;width:100%;max-width:none!important;height:100dvh;padding:14px;box-sizing:border-box;margin:0}
+    .side,.stage,.panel{display:flex;flex-direction:column;gap:10px;min-height:0}
+    .side{background:rgba(11,16,39,.9);border-radius:20px;padding:16px;overflow-y:auto}
+    .side h1{font-size:1.15rem;margin:0}
+    .side button,.quick button{background:#dbe4ff;color:#131b45;border:0;border-radius:999px;padding:9px 12px;font-weight:600;font-size:.85rem;font-family:inherit;cursor:pointer}
+    .side label,.side select{display:block;font-size:.82rem;margin-top:8px}
+    .stage{align-items:center;justify-content:flex-end}
+    #character{width:100%;max-width:520px;min-height:0;flex:0 1 auto;object-fit:contain}
+    .controls{display:flex;align-items:center;gap:22px}
+    .controls button{font-size:0!important;border:0;border-radius:50%;width:64px;height:64px;cursor:pointer;background:#dbe4ff center/32px no-repeat}
+    #recordBtn{background-image:url(/assets/icons/waveform_navy.png)}
+    #keyboardBtn{background-image:url(/assets/icons/keyboard_navy.png)}
+    #liveBtn{width:104px;height:104px;background:url(/assets/icons/mic_white.png) center/44px no-repeat,radial-gradient(#4f7bff,#142a8c);box-shadow:0 0 34px #4f88ff}
+    #liveBtn[aria-pressed="true"],#recordBtn[aria-pressed="true"]{outline:4px solid #38d9a9}
+    .chat-card{flex:1}
+    .quick{display:flex;flex-wrap:wrap;gap:6px}
+    @media(max-width:900px){.app{grid-template-columns:1fr;height:auto}#character{max-width:300px}.chat-card{min-height:50vh}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <h1>Vihara Voice</h1>
+      <div aria-live="polite"><span class="status-dot" id="statusDot"></span> <span id="statusText">Ready</span></div>
+      <button type="button" id="newChatBtn">New chat</button>
+      <button type="button" id="muteBtn">Sound: on</button>
+      <label>Language
+        <select id="langSelect"><option value="Auto">Auto Detect</option><option>Tenglish</option><option value="Telugu">తెలుగు</option><option value="Hindi">हिन्दी</option><option value="English">Indian English</option></select>
+      </label>
+      <label><input type="checkbox" id="consentCheck"> Location consent</label>
+      <label><input type="checkbox" id="wakeCheck"> Wake word</label>
+      <label><input type="checkbox" id="noisyCheck"> Noisy place</label>
+      <span class="ws-badge"><span class="ws-dot" id="wsDot"></span> <span id="wsText">WS idle</span></span>
+    </aside>
+
+    <section class="stage">
+      <canvas id="character" width="342" height="293" aria-hidden="true"></canvas>
+      <div class="live-preview"><span id="livePreview"></span>
+        <span class="mic-meter" id="micMeterWrap" hidden><span class="mic-meter-fill" id="micMeterFill"></span></span></div>
+      <div class="controls">
+        <button type="button" id="recordBtn" title="Quick record" aria-label="Quick record" aria-pressed="false">Record</button>
+        <button type="button" id="liveBtn" title="Live voice" aria-label="Live voice" aria-pressed="false">Live</button>
+        <button type="button" id="keyboardBtn" title="Type" aria-label="Type">Type</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <main class="chat-card" id="messages" aria-live="polite">
+        <div class="empty-state"><h2>Hi! How can I help you today?</h2><p>Ask about places, hotels and routes in Andhra Pradesh.</p></div>
+      </main>
+      <div class="quick">
+        <button type="button" data-fill="Route from ">Get directions</button>
+        <button type="button" data-fill="Plan a trip to ">Plan a route</button>
+        <button type="button" data-fill="Tell me about ">Tell me about a place</button>
+      </div>
+      <div class="composer"><input type="text" id="textInput" placeholder="Type your question..." autocomplete="off"><button type="button" class="btn-send" id="sendBtn">Send</button></div>
+    </section>
+    <audio id="replyAudio" preload="auto" hidden></audio>
+  </div>
+  <script type="module">
+    import { createViharaController } from "/static/input_layer.js?v=3";
+
+    createViharaController({
+      messagesEl: document.getElementById("messages"),
+      statusEl: document.getElementById("statusText"),
+      statusDotEl: document.getElementById("statusDot"),
+      langEl: document.getElementById("langSelect"),
+      consentEl: document.getElementById("consentCheck"),
+      wakeToggleEl: document.getElementById("wakeCheck"),
+      textEl: document.getElementById("textInput"),
+      sendBtn: document.getElementById("sendBtn"),
+      liveBtn: document.getElementById("liveBtn"),
+      recordBtn: document.getElementById("recordBtn"),
+      audioEl: document.getElementById("replyAudio"),
+      livePreviewEl: document.getElementById("livePreview"),
+      micMeterWrapEl: document.getElementById("micMeterWrap"),
+      micMeterFillEl: document.getElementById("micMeterFill"),
+      wsDotEl: document.getElementById("wsDot"),
+      wsTextEl: document.getElementById("wsText"),
+    });
+  
+    const $ = (id) => document.getElementById(id);
+    $("keyboardBtn").onclick = () => $("textInput").focus();
+    $("newChatBtn").onclick = () => { sessionStorage.removeItem("vihara_session"); location.reload(); };
+    $("muteBtn").onclick = () => {
+      const audio = $("replyAudio");
+      audio.muted = !audio.muted;
+      $("muteBtn").textContent = audio.muted ? "Sound: off" : "Sound: on";
+    };
+    document.querySelectorAll("[data-fill]").forEach((b) => {
+      b.onclick = () => { $("textInput").value = b.dataset.fill; $("textInput").focus(); };
+    });
+
+    // Multi-state animated character (listening / thinking / talking)
+    const canvas = $("character"), ctx = canvas.getContext("2d");
+    const SHEETS = {
+      listening: { src: "/assets/character/listening_8x6.png", cols: 8, fw: 342, fh: 293, frames: 48, fps: 12 },
+      thinking:  { src: "/assets/character/thinking_smooth_sheet.png", cols: 8, fw: 384, fh: 256, frames: 48, fps: 12 },
+      talking:   { src: "/assets/character/talking_8x6.png", cols: 8, fw: 342, fh: 335, frames: 48, fps: 13 },
+    };
+    const imgs = {};
+    for (const [k, s] of Object.entries(SHEETS)) {
+      const im = new Image();
+      im.src = s.src;
+      imgs[k] = im;
+    }
+    let lastState = "listening", frame = 0, lastTs = 0, elapsed = 0;
+    function tick(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.1);
+      lastTs = ts;
+      const domState = $("statusDot").dataset.state;
+      const key = domState === "speaking" ? "talking" : domState === "thinking" ? "thinking" : "listening";
+      if (key !== lastState) { lastState = key; frame = 0; elapsed = 0; }
+      const sh = SHEETS[key], im = imgs[key];
+      if (im && im.complete && im.naturalWidth) {
+        elapsed += dt;
+        const step = 1 / sh.fps;
+        while (elapsed >= step) { elapsed -= step; frame = (frame + 1) % sh.frames; }
+        const cw = canvas.width, ch = canvas.height;
+        ctx.clearRect(0, 0, cw, ch);
+        const scale = Math.min(cw / sh.fw, ch / sh.fh);
+        const dw = sh.fw * scale, dh = sh.fh * scale;
+        const dx = (cw - dw) / 2, dy = ch - dh;
+        ctx.drawImage(im, (frame % sh.cols) * sh.fw, Math.floor(frame / sh.cols) * sh.fh, sh.fw, sh.fh, dx, dy, dw, dh);
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
